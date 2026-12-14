@@ -4,6 +4,7 @@ import {
   listAllowedApps,
   listInstalledStartApps,
   removeAllowedApp,
+  updateAllowedAppAliases,
 } from '../tools/apps/allowlist.js';
 
 const router = Router();
@@ -34,6 +35,28 @@ router.post('/', (req, res) => {
       },
     });
   }
+});
+
+router.patch('/:key/aliases', (req, res) => {
+  const { aliases } = req.body ?? {};
+  if (!Array.isArray(aliases)) {
+    return res.status(400).json({
+      error: {
+        code: 'INVALID_ALIASES',
+        message: 'aliases must be an array of strings.',
+      },
+    });
+  }
+  const updated = updateAllowedAppAliases(req.params.key, aliases);
+  if (!updated) {
+    return res.status(404).json({
+      error: {
+        code: 'APP_NOT_FOUND',
+        message: 'Application not found in allowlist.',
+      },
+    });
+  }
+  return res.json({ app: updated });
 });
 
 router.delete('/:key', (req, res) => {

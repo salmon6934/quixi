@@ -35,6 +35,7 @@ contextBridge.exposeInMainWorld('assistantDesktop', {
   openSection: (section) => ipcRenderer.invoke('desktop:open-section', section),
   pickExecutable: () => ipcRenderer.invoke('desktop:pick-exe'),
   logWake: (msg) => ipcRenderer.invoke('desktop:log-wake', msg),
+  logVoiceLatency: (entry) => ipcRenderer.invoke('desktop:log-voice-latency', entry),
   onWindowState: (callback) => subscribe('desktop:window-state', callback),
   onSettingsChanged: (callback) => subscribe('desktop:settings-changed', callback),
   onActivateVoice: (callback) => subscribe('desktop:activate-voice', callback),

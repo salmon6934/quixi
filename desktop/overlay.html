@@ -631,7 +631,7 @@
         source.connect(analyser);
         const buf = new Uint8Array(analyser.fftSize);
 
-        const { blob, heardSpeech } = await new Promise((resolve) => {
+        const { blob, heardSpeech, recordMs } = await new Promise((resolve) => {
           const startedAt = Date.now();
           let lastSpeechAt = startedAt;
           let heard = false;
@@ -640,6 +640,7 @@
             resolve({
               blob: new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }),
               heardSpeech: heard,
+              recordMs: Date.now() - startedAt,
             });
           };
 
@@ -683,6 +684,7 @@
           level: 0.45,
         });
 
+        const converseStart = Date.now();
         const res = await fetch(`${backendUrl}/api/voice/converse`, {
           method: 'POST',
           headers: {
@@ -694,14 +696,32 @@
         });
         if (!res.ok) return;
         const data = await res.json();
+        const converseMs = Date.now() - converseStart;
         if (data?.cancelled) return;
         if (data?.conversationId) {
           conversationId = data.conversationId;
           await desktop?.notifyConversationUpdated(conversationId);
         }
+        let ttsMs = 0;
         if (data?.reply && settings.spokenResponsesEnabled && settings.autoSpeechPlayback) {
+          const ttsStart = Date.now();
           await playTts(data.reply);
+          ttsMs = Date.now() - ttsStart;
         }
+        desktop?.logVoiceLatency?.({
+          recordMs,
+          converseMs,
+          sttMs: data?.latency?.sttMs ?? null,
+          llmMs: data?.latency?.llmMs ?? null,
+          backendTotalMs: data?.latency?.totalMs ?? null,
+          ttsMs,
+          provider: data?.provider || null,
+          model: data?.model || null,
+          tools: Array.isArray(data?.toolsUsed)
+            ? data.toolsUsed.map((t) => `${t.name}:${t.durationMs ?? 0}ms`)
+            : [],
+          transcript: data?.transcript || '',
+        });
         if (typeof data?.clientAction?.privacyMode === 'boolean') {
           await desktop?.updateSettings?.({ privacyMode: data.clientAction.privacyMode });
         }
@@ -948,12 +968,12 @@
         captureAndConverse();
       });
       desktop.onSettingsChanged((next) => {
-        const prevWake = settings.wakeWordEnabled && !settings.privacyMode;
+        const prevWake = Boolean(settings.wakeWordEnabled) && !Boolean(settings.privacyMode);
         settings = next || settings;
-        const nextWake = settings.wakeWordEnabled && !settings.privacyMode;
-        if (nextWake && !prevWake) {
+        const nextWake = Boolean(settings.wakeWordEnabled) && !Boolean(settings.privacyMode);
+        if (nextWake && (!prevWake || !wakeStream)) {
           startWakeListener();
-        } else if (!nextWake && prevWake) {
+        } else if (!nextWake && (prevWake || wakeStream)) {
           stopWakeListener();
         }
       });

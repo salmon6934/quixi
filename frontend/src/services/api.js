@@ -281,6 +281,17 @@ export async function removeAllowedAppApi(key) {
   return data;
 }
 
+export async function updateAllowedAppAliasesApi(key, aliases) {
+  const res = await fetch(`${API_BASE_URL}/api/apps/${encodeURIComponent(key)}/aliases`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ aliases }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data?.error?.message || 'Failed to update aliases.');
+  return data.app;
+}
+
 export async function fetchSpotifyStatus() {
   try {
     const res = await fetch(`${API_BASE_URL}/api/spotify/status`);

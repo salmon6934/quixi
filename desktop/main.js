@@ -358,7 +358,7 @@ function applyLoginItemSettings(launchAtLogin) {
     app.setLoginItemSettings({
       openAtLogin: Boolean(launchAtLogin),
       path: process.execPath,
-      args: [__dirname, '--background'],
+      args: app.isPackaged ? ['--background'] : [__dirname, '--background'],
     });
   } catch {
     // Non-fatal in environments where login item registration is restricted
@@ -497,7 +497,15 @@ function updateAndBroadcastSettings(patch) {
   if (next.privacyMode) {
     setOverlayState({ phase: 'idle' });
   }
-  if (next.voiceName !== prev.voiceName) {
+  const voiceSettingChanged =
+    next.voiceName !== prev.voiceName ||
+    next.speechRate !== prev.speechRate ||
+    next.speechPitch !== prev.speechPitch ||
+    next.speechVolume !== prev.speechVolume ||
+    next.userName !== prev.userName ||
+    (next.spokenResponsesEnabled !== prev.spokenResponsesEnabled &&
+      next.spokenResponsesEnabled !== false);
+  if (voiceSettingChanged) {
     prewarmDesktopTtsCache(next, { clear: true });
   }
 
@@ -511,6 +519,12 @@ function updateAndBroadcastSettings(patch) {
   return next;
 }
 
+function formatShortcutLabel(accelerator) {
+  return String(accelerator || 'CommandOrControl+Shift+Space')
+    .replace(/CommandOrControl/gi, process.platform === 'darwin' ? 'Cmd' : 'Ctrl')
+    .replace(/Control/gi, 'Ctrl');
+}
+
 function rebuildTrayMenu() {
   if (!tray || tray.isDestroyed()) return;
   const settings = getCurrentSettings() || {
@@ -519,10 +533,13 @@ function rebuildTrayMenu() {
     launchAtLogin: false,
     globalShortcut: 'CommandOrControl+Shift+Space',
   };
+  const isPrivacy = Boolean(settings.privacyMode);
+  const isWake = Boolean(settings.wakeWordEnabled);
+  const isLogin = Boolean(settings.launchAtLogin);
 
-  const tooltip = settings.privacyMode
+  const tooltip = isPrivacy
     ? 'Quixi — Privacy Mode (Mic Muted)'
-    : settings.wakeWordEnabled
+    : isWake
       ? 'Quixi — Listening for "Hey Quixi"'
       : 'Quixi';
   tray.setToolTip(tooltip);
@@ -530,35 +547,46 @@ function rebuildTrayMenu() {
   const contextMenu = Menu.buildFromTemplate([
     {
       label: 'Show Quixi',
-      click: () => showMainWindow(),
+      click: () => {
+        void showMainWindow();
+      },
     },
     {
       label: 'Hide to Tray',
       click: () => hideMainWindow(),
     },
     {
-      label: 'Listen Now (Ctrl+Shift+Space)',
-      enabled: !settings.privacyMode,
+      label: `Listen Now (${formatShortcutLabel(settings.globalShortcut)})`,
+      enabled: !isPrivacy,
       click: () => triggerVoiceFromBackground('tray'),
     },
     { type: 'separator' },
     {
       label: 'Privacy Mode (Mute Mic)',
       type: 'checkbox',
-      checked: settings.privacyMode,
-      click: (item) => updateAndBroadcastSettings({ privacyMode: item.checked }),
+      checked: isPrivacy,
+      click: () => {
+        const current = getCurrentSettings();
+        updateAndBroadcastSettings({ privacyMode: !Boolean(current?.privacyMode) });
+      },
     },
     {
       label: 'Wake Word ("Hey Quixi")',
       type: 'checkbox',
-      checked: settings.wakeWordEnabled,
-      click: (item) => updateAndBroadcastSettings({ wakeWordEnabled: item.checked }),
+      checked: isWake,
+      click: () => {
+        const current = getCurrentSettings();
+        updateAndBroadcastSettings({ wakeWordEnabled: !Boolean(current?.wakeWordEnabled) });
+      },
     },
     {
       label: 'Start with Windows',
       type: 'checkbox',
-      checked: settings.launchAtLogin,
-      click: (item) => updateAndBroadcastSettings({ launchAtLogin: item.checked }),
+      checked: isLogin,
+      click: () => {
+        const current = getCurrentSettings();
+        updateAndBroadcastSettings({ launchAtLogin: !Boolean(current?.launchAtLogin) });
+      },
     },
     { type: 'separator' },
     {
@@ -809,6 +837,17 @@ function registerIpcHandlers() {
     try {
       const logPath = path.join(app.getPath('userData'), 'wake.log');
       fs.appendFileSync(logPath, `${new Date().toISOString()} ${String(msg)}\n`, 'utf8');
+    } catch {
+      // Ignore logging errors
+    }
+    return { ok: true };
+  });
+
+  ipcMain.handle('desktop:log-voice-latency', (_event, entry) => {
+    try {
+      const logPath = path.join(app.getPath('userData'), 'voice_latency.log');
+      const line = typeof entry === 'string' ? entry : JSON.stringify(entry);
+      fs.appendFileSync(logPath, `${new Date().toISOString()} ${line}\n`, 'utf8');
     } catch {
       // Ignore logging errors
     }

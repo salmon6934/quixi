@@ -228,6 +228,37 @@ export function removeAllowedApp(key, allowlistPath = getAllowlistPath()) {
   return true;
 }
 
+export function updateAllowedAppAliases(key, aliases = [], allowlistPath = getAllowlistPath()) {
+  const cleanKey = String(key || '').trim();
+  if (!cleanKey) return null;
+  const raw = readRawAllowlistObject(allowlistPath);
+  if (!Object.prototype.hasOwnProperty.call(raw, cleanKey)) {
+    return null;
+  }
+
+  const cleanAliases = Array.isArray(aliases)
+    ? [...new Set(aliases.map((a) => String(a).trim()).filter(Boolean))]
+    : [];
+
+  const existing = raw[cleanKey];
+  const updated = { ...existing };
+  if (cleanAliases.length > 0) {
+    updated.aliases = cleanAliases;
+  } else {
+    delete updated.aliases;
+  }
+
+  raw[cleanKey] = updated;
+  writeRawAllowlistObject(raw, allowlistPath);
+  return {
+    key: cleanKey,
+    displayName: updated.displayName || cleanKey,
+    aliases: cleanAliases,
+    type: updated.type || 'exe',
+    target: updated.target,
+  };
+}
+
 export async function listInstalledStartApps() {
   if (process.platform !== 'win32') return [];
   const { stdout } = await execFileAsync(

@@ -30,16 +30,49 @@
     "type": "aumid",
     "target": "Brave"
   },
+  "calculator": {
+    "displayName": "Calculator",
+    "type": "aumid",
+    "target": "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App",
+    "aliases": [
+      "calculator",
+      "calsee",
+      "calc"
+    ]
+  },
+  "camera": {
+    "displayName": "Camera",
+    "type": "aumid",
+    "target": "Microsoft.WindowsCamera_8wekyb3d8bbwe!App",
+    "aliases": [
+      "kamera",
+      "cam",
+      "cemera",
+      "kemera",
+      "camera"
+    ]
+  },
+  "command_prompt": {
+    "displayName": "Command Prompt",
+    "type": "aumid",
+    "target": "{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\cmd.exe",
+    "aliases": [
+      "cmd",
+      "command prompt",
+      "command prom",
+      "see em dee",
+      "C M D"
+    ]
+  },
   "cyberpunk_2077": {
     "displayName": "Cyberpunk 2077",
+    "type": "uri",
+    "target": "steam://rungameid/1091500",
     "aliases": [
       "cyberpunk",
       "cyber punk",
-      "cyber punk 2077"
-    ],
-    "type": "exe",
-    "target": "D:\\Games\\Cyberpunk 2077\\bin\\x64\\Cyberpunk2077.exe",
-    "cwd": "D:\\Games\\Cyberpunk 2077\\bin\\x64"
+      "sieber punk"
+    ]
   },
   "discord": {
     "displayName": "Discord",

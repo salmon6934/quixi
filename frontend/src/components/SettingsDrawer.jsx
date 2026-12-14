@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import {
   AppWindow,
+  Check,
   FolderOpen,
   Monitor,
   Moon,
+  Pencil,
   Play,
   Plus,
   Search,
@@ -26,6 +28,7 @@ import {
   removeAllowedAppApi,
   setupVoiceEngine,
   saveApiKeys,
+  updateAllowedAppAliasesApi,
 } from '../services/api.js';
 
 const TABS = [
@@ -58,6 +61,9 @@ export default function SettingsDrawer({
   const [installedLoading, setInstalledLoading] = useState(false);
   const [appSearch, setAppSearch] = useState('');
   const [aliasesDraft, setAliasesDraft] = useState('');
+  const [editingAliasKey, setEditingAliasKey] = useState(null);
+  const [editingAliasText, setEditingAliasText] = useState('');
+  const [savingAliases, setSavingAliases] = useState(false);
   const [appsFeedback, setAppsFeedback] = useState(null);
   const [spotifyStatus, setSpotifyStatus] = useState({ configured: false, connected: false });
 
@@ -220,9 +226,31 @@ export default function SettingsDrawer({
     try {
       await removeAllowedAppApi(key);
       setAllowedApps((prev) => prev.filter((item) => item.key !== key));
+      if (editingAliasKey === key) {
+        setEditingAliasKey(null);
+        setEditingAliasText('');
+      }
       setAppsFeedback({ type: 'ok', text: `Removed "${displayName}" from allowlist.` });
     } catch (err) {
       setAppsFeedback({ type: 'error', text: err.message });
+    }
+  };
+
+  const handleSaveAliases = async (app) => {
+    setAppsFeedback(null);
+    setSavingAliases(true);
+    try {
+      const updated = await updateAllowedAppAliasesApi(app.key, parseAliasesInput(editingAliasText));
+      setAllowedApps((prev) =>
+        prev.map((item) => (item.key === app.key ? { ...item, aliases: updated.aliases || [] } : item))
+      );
+      setEditingAliasKey(null);
+      setEditingAliasText('');
+      setAppsFeedback({ type: 'ok', text: `Updated aliases for "${app.displayName}".` });
+    } catch (err) {
+      setAppsFeedback({ type: 'error', text: err.message });
+    } finally {
+      setSavingAliases(false);
     }
   };
 
@@ -646,54 +674,85 @@ export default function SettingsDrawer({
                   </button>
                 </div>
 
-                <div className="max-h-52 space-y-1 overflow-y-auto rounded-xl border border-[#2d1b21] bg-[#140e10] p-2">
+                <div className="max-h-52 space-y-2.5 overflow-y-auto rounded-xl border border-[#2d1b21] bg-[#140e10] p-2">
                   {[
-                    { name: '', label: 'Default Neural Voice (Ava)', lang: 'en-US · Neural' },
-                    ...availableVoices.map((v) => ({ name: v.name, label: v.name, lang: v.lang })),
-                  ].map((v) => {
-                    const selected = (voiceDraft.voiceName || '') === v.name;
-                    const isThisPreviewing = previewingVoice === (v.name || '__default__');
-                    return (
-                      <div
-                        key={v.name || '__default__'}
-                        onClick={() => {
-                          setVoiceDraft((prev) => ({ ...prev, voiceName: v.name }));
-                          setVoiceSaveFeedback(null);
-                        }}
-                        className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg border px-2.5 py-2 transition-colors ${
-                          selected
-                            ? 'border-[#d04050] bg-[#c03040]/15'
-                            : 'border-transparent hover:bg-[#1d1317]'
-                        }`}
-                      >
-                        <div className="min-w-0">
-                          <div className="truncate text-xs font-medium text-[#f5eded]">{v.label}</div>
-                          <div className="truncate text-[10px] text-[#84686f]">{v.lang}</div>
+                    {
+                      id: 'kokoro',
+                      title: 'Kokoro (Local · Offline)',
+                      items: availableVoices
+                        .filter((v) => v.source === 'kokoro')
+                        .map((v) => ({ name: v.name, label: v.name, lang: v.lang })),
+                    },
+                    {
+                      id: 'edge',
+                      title: 'Edge TTS (Cloud · Neural)',
+                      items: [
+                        { name: '', label: 'Default Neural Voice (Ava)', lang: 'en-US · Neural' },
+                        ...availableVoices
+                          .filter((v) => v.source === 'edge')
+                          .map((v) => ({ name: v.name, label: v.name, lang: v.lang })),
+                      ],
+                    },
+                    {
+                      id: 'windows',
+                      title: 'Windows SAPI (Local · System)',
+                      items: availableVoices
+                        .filter((v) => v.source === 'windows' || v.source === 'web')
+                        .map((v) => ({ name: v.name, label: v.name, lang: v.lang })),
+                    },
+                  ]
+                    .filter((group) => group.items.length > 0)
+                    .map((group) => (
+                      <div key={group.id} className="space-y-1">
+                        <div className="px-2 pt-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#9d7f86]">
+                          {group.title}
                         </div>
-                        <button
-                          type="button"
-                          onClick={async (e) => {
-                            e.stopPropagation();
-                            setPreviewingVoice(v.name || '__default__');
-                            try {
-                              await onPreviewVoice?.({ ...voiceDraft, voiceName: v.name });
-                            } finally {
-                              setPreviewingVoice(null);
-                            }
-                          }}
-                          title={`Preview ${v.label}`}
-                          aria-label={`Preview ${v.label}`}
-                          className={`inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md border text-xs transition-colors ${
-                            isThisPreviewing
-                              ? 'border-emerald-500 bg-emerald-500/20 text-emerald-300'
-                              : 'border-[#2d1b21] bg-[#080708] text-[#e05a68] hover:border-[#d04050]'
-                          }`}
-                        >
-                          <Play size={11} fill="currentColor" aria-hidden="true" />
-                        </button>
+                        {group.items.map((v) => {
+                          const selected = (voiceDraft.voiceName || '') === v.name;
+                          const isThisPreviewing = previewingVoice === (v.name || '__default__');
+                          return (
+                            <div
+                              key={v.name || '__default__'}
+                              onClick={() => {
+                                setVoiceDraft((prev) => ({ ...prev, voiceName: v.name }));
+                                setVoiceSaveFeedback(null);
+                              }}
+                              className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg border px-2.5 py-2 transition-colors ${
+                                selected
+                                  ? 'border-[#d04050] bg-[#c03040]/15'
+                                  : 'border-transparent hover:bg-[#1d1317]'
+                              }`}
+                            >
+                              <div className="min-w-0">
+                                <div className="truncate text-xs font-medium text-[#f5eded]">{v.label}</div>
+                                <div className="truncate text-[10px] text-[#84686f]">{v.lang}</div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={async (e) => {
+                                  e.stopPropagation();
+                                  setPreviewingVoice(v.name || '__default__');
+                                  try {
+                                    await onPreviewVoice?.({ ...voiceDraft, voiceName: v.name });
+                                  } finally {
+                                    setPreviewingVoice(null);
+                                  }
+                                }}
+                                title={`Preview ${v.label}`}
+                                aria-label={`Preview ${v.label}`}
+                                className={`inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md border text-xs transition-colors ${
+                                  isThisPreviewing
+                                    ? 'border-emerald-500 bg-emerald-500/20 text-emerald-300'
+                                    : 'border-[#2d1b21] bg-[#080708] text-[#e05a68] hover:border-[#d04050]'
+                                }`}
+                              >
+                                <Play size={11} fill="currentColor" aria-hidden="true" />
+                              </button>
+                            </div>
+                          );
+                        })}
                       </div>
-                    );
-                  })}
+                    ))}
                 </div>
               </div>
 
@@ -938,37 +997,106 @@ export default function SettingsDrawer({
                       No apps in allowlist yet
                     </div>
                   ) : (
-                    allowedApps.map((app) => (
-                      <div
-                        key={app.key}
-                        className="flex items-center justify-between gap-2 rounded-lg border border-[#2d1b21] bg-[#080708] px-2.5 py-2"
-                      >
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span className="truncate text-xs font-medium text-[#f5eded]">
-                              {app.displayName}
-                            </span>
-                            <span className="rounded bg-[#1d1317] px-1.5 py-0.5 text-[10px] text-[#b89ea4]">
-                              {app.type}
-                            </span>
+                    allowedApps.map((app) => {
+                      const isEditing = editingAliasKey === app.key;
+                      return (
+                        <div
+                          key={app.key}
+                          className="rounded-lg border border-[#2d1b21] bg-[#080708] px-2.5 py-2"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <span className="truncate text-xs font-medium text-[#f5eded]">
+                                  {app.displayName}
+                                </span>
+                                <span className="rounded bg-[#1d1317] px-1.5 py-0.5 text-[10px] text-[#b89ea4]">
+                                  {app.type}
+                                </span>
+                              </div>
+                              {!isEditing && Array.isArray(app.aliases) && app.aliases.length > 0 && (
+                                <div className="mt-0.5 truncate text-[10px] text-[#84686f]">
+                                  Aliases: {app.aliases.join(', ')}
+                                </div>
+                              )}
+                            </div>
+                            <div className="flex shrink-0 items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (isEditing) {
+                                    setEditingAliasKey(null);
+                                    setEditingAliasText('');
+                                  } else {
+                                    setEditingAliasKey(app.key);
+                                    setEditingAliasText(
+                                      Array.isArray(app.aliases) ? app.aliases.join(', ') : ''
+                                    );
+                                  }
+                                }}
+                                className="inline-flex cursor-pointer items-center rounded-md p-1 text-[#84686f] hover:bg-[#1d1317] hover:text-[#f5eded]"
+                                title={`Edit aliases for ${app.displayName}`}
+                                aria-label={`Edit aliases for ${app.displayName}`}
+                              >
+                                <Pencil size={12} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveApp(app.key, app.displayName)}
+                                className="inline-flex cursor-pointer items-center rounded-md p-1 text-[#84686f] hover:bg-red-500/15 hover:text-red-400"
+                                title={`Remove ${app.displayName}`}
+                                aria-label={`Remove ${app.displayName}`}
+                              >
+                                <Trash2 size={13} />
+                              </button>
+                            </div>
                           </div>
-                          {Array.isArray(app.aliases) && app.aliases.length > 0 && (
-                            <div className="mt-0.5 truncate text-[10px] text-[#84686f]">
-                              Aliases: {app.aliases.join(', ')}
+                          {isEditing && (
+                            <div className="mt-2 flex items-center gap-1.5">
+                              <input
+                                type="text"
+                                value={editingAliasText}
+                                onChange={(e) => setEditingAliasText(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    handleSaveAliases(app);
+                                  } else if (e.key === 'Escape') {
+                                    setEditingAliasKey(null);
+                                    setEditingAliasText('');
+                                  }
+                                }}
+                                placeholder="Comma-separated aliases (e.g. cs, cs2)"
+                                className="min-w-0 flex-1 rounded-md border border-[#2d1b21] bg-[#140e10] px-2 py-1 text-[11px] text-[#f5eded] placeholder-[#84686f] outline-none focus:border-[#d04050]"
+                                autoFocus
+                              />
+                              <button
+                                type="button"
+                                disabled={savingAliases}
+                                onClick={() => handleSaveAliases(app)}
+                                className="inline-flex cursor-pointer items-center rounded-md border border-emerald-500/40 bg-emerald-500/15 p-1 text-emerald-300 hover:bg-emerald-500/25 disabled:opacity-50"
+                                title="Save aliases"
+                                aria-label="Save aliases"
+                              >
+                                <Check size={12} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingAliasKey(null);
+                                  setEditingAliasText('');
+                                }}
+                                className="inline-flex cursor-pointer items-center rounded-md border border-[#2d1b21] bg-[#140e10] p-1 text-[#84686f] hover:text-[#f5eded]"
+                                title="Cancel"
+                                aria-label="Cancel"
+                              >
+                                <X size={12} />
+                              </button>
                             </div>
                           )}
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveApp(app.key, app.displayName)}
-                          className="inline-flex shrink-0 cursor-pointer items-center rounded-md p-1 text-[#84686f] hover:bg-red-500/15 hover:text-red-400"
-                          title={`Remove ${app.displayName}`}
-                          aria-label={`Remove ${app.displayName}`}
-                        >
-                          <Trash2 size={13} />
-                        </button>
-                      </div>
-                    ))
+                      );
+                    })
                   )}
                 </div>
               </div>
