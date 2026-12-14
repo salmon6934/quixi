@@ -968,12 +968,12 @@
         captureAndConverse();
       });
       desktop.onSettingsChanged((next) => {
-        const prevWake = Boolean(settings.wakeWordEnabled) && !Boolean(settings.privacyMode);
+        const prevWake = settings.wakeWordEnabled && !settings.privacyMode;
         settings = next || settings;
-        const nextWake = Boolean(settings.wakeWordEnabled) && !Boolean(settings.privacyMode);
-        if (nextWake && (!prevWake || !wakeStream)) {
+        const nextWake = settings.wakeWordEnabled && !settings.privacyMode;
+        if (nextWake && !prevWake) {
           startWakeListener();
-        } else if (!nextWake && (prevWake || wakeStream)) {
+        } else if (!nextWake && prevWake) {
           stopWakeListener();
         }
       });

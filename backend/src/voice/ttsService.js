@@ -58,8 +58,7 @@ const MAX_CACHE_ENTRIES = 80;
 const MAX_CACHE_TEXT_CHARS = 220;
 
 const ttsCache = new Map();
-let activeCachedConfig = '';
-let prewarmGeneration = 0;
+let activeCachedVoice = '';
 
 function buildCacheKey(voice, rate, volume, text) {
   return `${voice}|${rate}|${volume}|${text}`;
@@ -79,13 +78,13 @@ function setCacheEntry(key, buffer) {
 
 export function clearTtsCache() {
   ttsCache.clear();
-  activeCachedConfig = '';
+  activeCachedVoice = '';
 }
 
 export function getTtsCacheStats() {
   return {
     entries: ttsCache.size,
-    activeCachedVoice: activeCachedConfig ? activeCachedConfig.split('|')[0] : '',
+    activeCachedVoice,
   };
 }
 
@@ -371,7 +370,6 @@ export async function prewarmTtsCache({
   clear = false,
 } = {}) {
   if (clear) {
-    prewarmGeneration += 1;
     clearTtsCache();
     if (hasKokoroModels()) {
       runVoiceWorkerOp({ op: 'warmup_kokoro' }, { timeoutMs: 15_000 }).catch(() => {
@@ -401,19 +399,16 @@ export async function prewarmTtsCache({
     : 100;
   const safeName = typeof userName === 'string' && userName.trim() ? userName.trim() : 'Boss';
   const wakeGreeting = `Yes ${safeName}?`;
-  const configSig = `${targetVoice}|${safeRate}|${safeVolume}|${safeName}`;
 
-  if (activeCachedConfig && activeCachedConfig !== configSig) {
-    prewarmGeneration += 1;
+  if (activeCachedVoice && activeCachedVoice !== targetVoice) {
     ttsCache.clear();
   }
-  activeCachedConfig = configSig;
-  const currentGen = prewarmGeneration;
+  activeCachedVoice = targetVoice;
 
   const cacheOne = async (rawPhrase) => {
     const clean = sanitizeForSpeech(rawPhrase);
     if (!clean || clean.length > MAX_CACHE_TEXT_CHARS) return;
-    if (prewarmGeneration !== currentGen || activeCachedConfig !== configSig) return;
+    if (activeCachedVoice !== targetVoice) return;
     const key = buildCacheKey(targetVoice, safeRate, safeVolume, clean);
     if (ttsCache.has(key)) return;
 
@@ -424,7 +419,7 @@ export async function prewarmTtsCache({
         rate: safeRate,
         volume: safeVolume,
       });
-      if (wavBuffer.length > 0 && prewarmGeneration === currentGen && activeCachedConfig === configSig) {
+      if (wavBuffer.length > 0 && activeCachedVoice === targetVoice) {
         setCacheEntry(key, wavBuffer);
       }
       return;
@@ -446,7 +441,7 @@ export async function prewarmTtsCache({
         },
       }
     );
-    if (chunks.length > 0 && prewarmGeneration === currentGen && activeCachedConfig === configSig) {
+    if (chunks.length > 0 && activeCachedVoice === targetVoice) {
       setCacheEntry(key, Buffer.concat(chunks));
     }
   };
@@ -461,7 +456,7 @@ export async function prewarmTtsCache({
     (async () => {
       await new Promise((r) => setTimeout(r, 2500));
       for (const phrase of extraPhrases) {
-        if (prewarmGeneration !== currentGen || activeCachedConfig !== configSig) break;
+        if (activeCachedVoice !== targetVoice) break;
         try {
           await cacheOne(phrase);
         } catch {

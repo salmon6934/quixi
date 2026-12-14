@@ -358,7 +358,7 @@ function applyLoginItemSettings(launchAtLogin) {
     app.setLoginItemSettings({
       openAtLogin: Boolean(launchAtLogin),
       path: process.execPath,
-      args: app.isPackaged ? ['--background'] : [__dirname, '--background'],
+      args: [__dirname, '--background'],
     });
   } catch {
     // Non-fatal in environments where login item registration is restricted
@@ -497,15 +497,7 @@ function updateAndBroadcastSettings(patch) {
   if (next.privacyMode) {
     setOverlayState({ phase: 'idle' });
   }
-  const voiceSettingChanged =
-    next.voiceName !== prev.voiceName ||
-    next.speechRate !== prev.speechRate ||
-    next.speechPitch !== prev.speechPitch ||
-    next.speechVolume !== prev.speechVolume ||
-    next.userName !== prev.userName ||
-    (next.spokenResponsesEnabled !== prev.spokenResponsesEnabled &&
-      next.spokenResponsesEnabled !== false);
-  if (voiceSettingChanged) {
+  if (next.voiceName !== prev.voiceName) {
     prewarmDesktopTtsCache(next, { clear: true });
   }
 
@@ -519,12 +511,6 @@ function updateAndBroadcastSettings(patch) {
   return next;
 }
 
-function formatShortcutLabel(accelerator) {
-  return String(accelerator || 'CommandOrControl+Shift+Space')
-    .replace(/CommandOrControl/gi, process.platform === 'darwin' ? 'Cmd' : 'Ctrl')
-    .replace(/Control/gi, 'Ctrl');
-}
-
 function rebuildTrayMenu() {
   if (!tray || tray.isDestroyed()) return;
   const settings = getCurrentSettings() || {
@@ -533,13 +519,10 @@ function rebuildTrayMenu() {
     launchAtLogin: false,
     globalShortcut: 'CommandOrControl+Shift+Space',
   };
-  const isPrivacy = Boolean(settings.privacyMode);
-  const isWake = Boolean(settings.wakeWordEnabled);
-  const isLogin = Boolean(settings.launchAtLogin);
 
-  const tooltip = isPrivacy
+  const tooltip = settings.privacyMode
     ? 'Quixi — Privacy Mode (Mic Muted)'
-    : isWake
+    : settings.wakeWordEnabled
       ? 'Quixi — Listening for "Hey Quixi"'
       : 'Quixi';
   tray.setToolTip(tooltip);
@@ -547,46 +530,35 @@ function rebuildTrayMenu() {
   const contextMenu = Menu.buildFromTemplate([
     {
       label: 'Show Quixi',
-      click: () => {
-        void showMainWindow();
-      },
+      click: () => showMainWindow(),
     },
     {
       label: 'Hide to Tray',
       click: () => hideMainWindow(),
     },
     {
-      label: `Listen Now (${formatShortcutLabel(settings.globalShortcut)})`,
-      enabled: !isPrivacy,
+      label: 'Listen Now (Ctrl+Shift+Space)',
+      enabled: !settings.privacyMode,
       click: () => triggerVoiceFromBackground('tray'),
     },
     { type: 'separator' },
     {
       label: 'Privacy Mode (Mute Mic)',
       type: 'checkbox',
-      checked: isPrivacy,
-      click: () => {
-        const current = getCurrentSettings();
-        updateAndBroadcastSettings({ privacyMode: !Boolean(current?.privacyMode) });
-      },
+      checked: settings.privacyMode,
+      click: (item) => updateAndBroadcastSettings({ privacyMode: item.checked }),
     },
     {
       label: 'Wake Word ("Hey Quixi")',
       type: 'checkbox',
-      checked: isWake,
-      click: () => {
-        const current = getCurrentSettings();
-        updateAndBroadcastSettings({ wakeWordEnabled: !Boolean(current?.wakeWordEnabled) });
-      },
+      checked: settings.wakeWordEnabled,
+      click: (item) => updateAndBroadcastSettings({ wakeWordEnabled: item.checked }),
     },
     {
       label: 'Start with Windows',
       type: 'checkbox',
-      checked: isLogin,
-      click: () => {
-        const current = getCurrentSettings();
-        updateAndBroadcastSettings({ launchAtLogin: !Boolean(current?.launchAtLogin) });
-      },
+      checked: settings.launchAtLogin,
+      click: (item) => updateAndBroadcastSettings({ launchAtLogin: item.checked }),
     },
     { type: 'separator' },
     {
