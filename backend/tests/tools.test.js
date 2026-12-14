@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ToolRegistry } from '../src/tools/registry.js';
 import { extractResponseStatus, selectToolsForMessages } from '../src/assistant/agentRunner.js';
+import { createTypeTextTool } from '../src/tools/apps/typeText.js';
 
 test('ToolRegistry validates arguments and rejects unknown tools', async () => {
   const registry = new ToolRegistry({ logger: { info() {}, warn() {}, error() {} } });
@@ -68,4 +69,35 @@ test('selectToolsForMessages filters tools by intent and extractResponseStatus p
   const answered = extractResponseStatus('Done! Opened Discord. [[STATUS:ANSWERED]]');
   assert.equal(answered.expectsFollowUp, false);
   assert.equal(answered.content, 'Done! Opened Discord.');
+});
+
+test('selectToolsForMessages routes typing intents to type_text and createTypeTextTool executes safely', async () => {
+  const defs = [
+    { name: 'open_application' },
+    { name: 'type_text' },
+    { name: 'search_web' },
+  ];
+
+  const typing = selectToolsForMessages(
+    [{ role: 'user', content: 'Type hello world and press enter' }],
+    defs
+  );
+  assert.deepEqual(
+    typing.map((d) => d.name),
+    ['type_text']
+  );
+
+  let capturedCall = null;
+  const tool = createTypeTextTool({
+    execFileFn: async (exe, args) => {
+      capturedCall = { exe, args };
+      return { stdout: '', stderr: '' };
+    },
+  });
+
+  const res = await tool.execute({ text: 'Hello + %world!', pressEnter: true });
+  assert.equal(res.typed, true);
+  assert.equal(res.pressEnter, true);
+  assert.equal(capturedCall.exe, 'powershell.exe');
+  assert.ok(capturedCall.args.join(' ').includes('{ENTER}'));
 });

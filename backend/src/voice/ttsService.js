@@ -96,6 +96,12 @@ export function sanitizeForSpeech(text) {
     .replace(/\bhttps?:\/\/\S+/gi, '')
     .replace(/\bwww\.\S+/gi, '')
     .replace(/^#{1,6}\s+/gm, '')
+    .replace(/\(=|=\)/g, ' ')
+    .replace(/!==|!=/g, ' not equals ')
+    .replace(/>=/g, ' greater than or equal to ')
+    .replace(/<=/g, ' less than or equal to ')
+    .replace(/=>|->/g, ' to ')
+    .replace(/={2,}|=/g, ' equals ')
     .replace(/[*_~|>]/g, ' ');
 
   return clean.replace(/\s+/g, ' ').trim();

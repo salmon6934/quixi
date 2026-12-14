@@ -47,7 +47,8 @@ Quixi supports hands-free wake-word activation, global shortcut listening, push-
   - Caches short phrases (≤`220` chars, up to `80` LRU entries) in RAM keyed by `voice|rate|volume|text` (`X-TTS-Cache: HIT` in `0ms`).
   - Prewarms `"Yes <userName>?"` plus all `10` start and `10` stop greetings at startup (`POST /api/voice/tts/prewarm`) and clears/re-caches only when `voiceName` changes in Settings (`before-quit` allows up to `7s` so exit greetings finish cleanly).
   - **Resource footprint:** `0 bytes` disk, `0%` idle CPU, `~11 KB` per phrase (`<1 MB` typical, capped at roughly `2–6 MB` worst-case).
-- **Plain-Text & End-of-Reply Addressing**: System prompt enforces plain text without URLs or markdown (`**bold**`), places `userName` at the end of replies with natural comma pacing, and TTS sanitizers strip any URLs or markdown symbols.
+- **Plain-Text & End-of-Reply Addressing**: System prompt enforces plain text without URLs or markdown (`**bold**`), places `userName` at the end of replies with natural comma pacing, and `sanitizeForSpeech` strips URLs, markdown, and `(=`/`=)` while converting comparison/assignment operators (`=`, `!=`, `<=`, `>=`, `=>`, `->`) into spoken words.
+- **Grouped Voice Picker**: **Settings → Voice** groups available voices in order: **Kokoro (Local · Offline)** → **Edge TTS (Cloud · Neural)** → **Windows SAPI (Local · System)**.
 - **Voice-Activated Privacy Mode**: Saying *"Hey Quixi, turn on privacy mode"* (or via `set_privacy_mode`) mutes the mic immediately.
 - **Local Neural (`kokoro-onnx` `int8`)**:
   - Bundled `kokoro-v1.0.int8.onnx` (`88.1 MB`) + `voices-v1.0.bin` (`26.9 MB`) in `voice/models/kokoro/`, exposing 8 voices (`af_bella`, `af_heart`, `af_nicole`, `af_sky`, `am_adam`, `am_michael`, `bf_emma`, `bm_george`) plus 8 pre-rendered instant preview WAVs (`voice/models/kokoro/previews/`).

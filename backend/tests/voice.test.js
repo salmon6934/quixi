@@ -25,6 +25,8 @@ test('sanitizeForSpeech and splitSpeechChunks strip URLs and markdown', () => {
   const cleaned = sanitizeForSpeech('Check **bold** and [docs](https://example.com) and https://foo.bar/test');
   assert.equal(cleaned, 'Check bold and docs and');
 
+  assert.equal(sanitizeForSpeech('Hello (= world and 2 + 2 = 4'), 'Hello world and 2 + 2 equals 4');
+
   const chunks = splitSpeechChunks('First sentence. Second sentence.', 20);
   assert.deepEqual(chunks, ['First sentence.', 'Second sentence.']);
 });

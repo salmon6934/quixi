@@ -14,7 +14,8 @@ Quixi executes actions through a schema-validated **Tool Registry** (`backend/sr
     - **`uri`**: Protocol URIs such as Steam games (`steam://rungameid/<id>`) via `explorer.exe`.
   - Built-in system tools: `task_manager`, `file_explorer`, `settings`.
   - Supports custom voice aliases (including speech-to-text variants like `"this card"` → Discord).
-- **Managing Allowed Apps**: Open **Settings → Apps** to search installed Windows/Start Menu apps & Steam games (`GET /api/apps/installed`), browse for `.exe` files, add voice aliases, or remove entries.
+- **Managing Allowed Apps**: Open **Settings → Apps** to search installed Windows/Start Menu apps & Steam games (`GET /api/apps/installed`), browse for `.exe` files, edit aliases inline (`PATCH /api/apps/:key/aliases`), or remove entries.
+- **Text Typing (`type_text`)**: `backend/src/tools/apps/typeText.js` types or dictates text into the currently focused Windows application/input field (with optional `pressEnter: true`). Text is UTF-8 Base64-encoded and pasted via Windows clipboard + `Ctrl+V` (`SendKeys('^v')`) so special characters and newlines are handled safely.
 
 ---
 

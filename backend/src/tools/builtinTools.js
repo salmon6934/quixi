@@ -1,4 +1,5 @@
 import { openApplicationTool } from './apps/openApplication.js';
+import { typeTextTool } from './apps/typeText.js';
 import {
   listSpotifyPlaylistsTool,
   mediaControlTool,
@@ -96,6 +97,7 @@ export function registerBuiltinTools(registry) {
   registry.register(getCurrentDatetimeTool);
   registry.register(setPrivacyModeTool);
   registry.register(openApplicationTool);
+  registry.register(typeTextTool);
   registry.register(playYoutubeVideoTool);
   registry.register(playSpotifySongTool);
   registry.register(listSpotifyPlaylistsTool);

@@ -9,6 +9,7 @@ const MAX_TOOL_ITERATIONS = 5;
 const KNOWN_BUILTIN_TOOLS = new Set([
   'get_current_datetime',
   'open_application',
+  'type_text',
   'play_youtube_video',
   'play_spotify_song',
   'list_spotify_playlists',
@@ -49,6 +50,10 @@ const TOOL_INTENT_RULES = [
   {
     pattern: /\b(open|launch|start|run|website|site|url)\b/i,
     tools: ['open_application', 'open_website'],
+  },
+  {
+    pattern: /\b(type|write|dictate|enter text|paste|input)\b/i,
+    tools: ['type_text'],
   },
   {
     pattern: /\b(bookmark|bookmarks|saved)\b/i,
@@ -147,6 +152,7 @@ export function formatToolResultForModel(toolName, execution) {
 
 const FAST_PATH_TOOLS = new Set([
   'open_application',
+  'type_text',
   'open_website',
   'media_control',
   'play_youtube_video',
