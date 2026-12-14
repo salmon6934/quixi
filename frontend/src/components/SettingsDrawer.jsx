@@ -60,7 +60,6 @@ export default function SettingsDrawer({
   const [appsLoading, setAppsLoading] = useState(false);
   const [installedLoading, setInstalledLoading] = useState(false);
   const [appSearch, setAppSearch] = useState('');
-  const [aliasesDraft, setAliasesDraft] = useState('');
   const [editingAliasKey, setEditingAliasKey] = useState(null);
   const [editingAliasText, setEditingAliasText] = useState('');
   const [savingAliases, setSavingAliases] = useState(false);
@@ -182,7 +181,7 @@ export default function SettingsDrawer({
     try {
       const created = await addAllowedAppApi({
         displayName: app.name,
-        aliases: parseAliasesInput(aliasesDraft),
+        aliases: [],
         type: app.type,
         target: app.target,
       });
@@ -190,7 +189,6 @@ export default function SettingsDrawer({
         const next = prev.filter((item) => item.key !== created.key);
         return [...next, created].sort((a, b) => a.displayName.localeCompare(b.displayName));
       });
-      setAliasesDraft('');
       setAppsFeedback({ type: 'ok', text: `Added "${created.displayName}" to allowlist.` });
     } catch (err) {
       setAppsFeedback({ type: 'error', text: err.message });
@@ -205,7 +203,7 @@ export default function SettingsDrawer({
       if (picked?.canceled || !picked?.filePath) return;
       const created = await addAllowedAppApi({
         displayName: picked.name,
-        aliases: parseAliasesInput(aliasesDraft),
+        aliases: [],
         type: 'exe',
         target: picked.filePath,
         cwd: picked.cwd,
@@ -214,7 +212,6 @@ export default function SettingsDrawer({
         const next = prev.filter((item) => item.key !== created.key);
         return [...next, created].sort((a, b) => a.displayName.localeCompare(b.displayName));
       });
-      setAliasesDraft('');
       setAppsFeedback({ type: 'ok', text: `Added "${created.displayName}" (.exe) to allowlist.` });
     } catch (err) {
       setAppsFeedback({ type: 'error', text: err.message });
@@ -915,20 +912,6 @@ export default function SettingsDrawer({
                   {appsFeedback.text}
                 </p>
               )}
-
-              <div>
-                <label htmlFor="quixi-app-aliases" className="block text-xs font-medium text-[#b89ea4]">
-                  Optional voice aliases for next added app (comma-separated)
-                </label>
-                <input
-                  id="quixi-app-aliases"
-                  type="text"
-                  value={aliasesDraft}
-                  onChange={(e) => setAliasesDraft(e.target.value)}
-                  placeholder="e.g. calc, calculator"
-                  className="mt-1.5 w-full rounded-lg border border-[#2d1b21] bg-[#140e10] px-3 py-1.5 text-xs text-[#f5eded] outline-none focus:border-[#d04050]"
-                />
-              </div>
 
               <div>
                 <div className="mb-1.5 text-xs font-medium text-[#b89ea4]">
