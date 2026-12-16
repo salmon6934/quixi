@@ -38,8 +38,16 @@
         "to": "backend",
         "filter": [
           "**/*",
+          "!node_modules/**/*",
           "!.env",
           "!src/tools/apps/apps.json"
+        ]
+      },
+      {
+        "from": "../backend/node_modules",
+        "to": "backend/node_modules",
+        "filter": [
+          "**/*"
         ]
       },
       {
