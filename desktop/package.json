@@ -1,7 +1,7 @@
 {
-  "name": "aiassistant-desktop",
+  "name": "quixi-desktop",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Quixi — Voice-enabled personal desktop AI assistant",
   "author": "Harsh",
   "license": "MIT",

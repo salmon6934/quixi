@@ -49,7 +49,7 @@ npm.cmd --prefix desktop run smoke
 - **Target**: Windows `nsis` (`x64`), outputting to `desktop/release/`.
 - **Bundled resources**: `frontend/dist`, `backend` (excluding `.env` and `apps.json`), `voice/*.py`, `voice/*.ps1`, `voice/models/kokoro/**/*` (Kokoro `int8` model + 8 preview WAVs), and `ffmpeg-static`.
 - **Voice Engine for Installer Users**: `voice/.venv` is intentionally excluded (standard venvs hardcode machine paths). End users with Python 3.11+ click **Setup Voice Engine** in **Settings → Voice** (`POST /api/voice/setup`) to install `faster-whisper`, `edge-tts`, and `kokoro-onnx` into `userData/voice/.venv`.
-- **Packaged data paths**: In packaged mode (`app.isPackaged === true`), `desktop/main.js` stores `assistant.db`, `apps.json`, and `quixi-settings.json` in `%APPDATA%\aiassistant-desktop\`.
+- **Packaged data paths**: In packaged mode (`app.isPackaged === true`), `desktop/main.js` stores `assistant.db`, `apps.json`, and `quixi-settings.json` in `%APPDATA%\quixi-desktop\`.
 
 ### Build Steps
 ```powershell

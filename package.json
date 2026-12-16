@@ -1,5 +1,5 @@
 {
-  "name": "aiassistant",
+  "name": "quixi",
   "version": "1.0.0",
   "description": "A persistent, voice-enabled personal AI assistant for Windows 10/11 built with React, Vite, Electron, Node.js, Express, and SQLite. It supports text and voice interaction, multi-provider LLM routing with automatic failover, controlled tool execution, and persistent user-controlled memory.",
   "main": "index.js",
